@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  @font-face {
+    font-family: 'Suisse Intl';
+    src: url('.claude/fonts/SuisseIntl/SuisseIntl-Regular.ttf') format('truetype'),
+         url('.claude/fonts/SuisseIntl/SuisseIntl-Regular.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --accent: #ee2600;
+    --text: #000000;
+  }
+
+  html,body {
+    margin:0;
+    background:transparent;
+    font-family: 'Suisse Intl', -apple-system, BlinkMacSystemFont, sans-serif;
+    direction: ltr;
+    lang: en;
+  }
+
+  .stage { position:fixed; inset:0; pointer-events:none; }
+  .stack { position:absolute; right:5vw; bottom:10vh; display:flex; flex-direction:column; gap:24px; max-width: 586px; }
+  .keys { position:absolute; left:35vw; bottom:8vh; }
+
+  .card {
+    position: relative;
+    background: var(--accent);
+    color: #000000;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: translateY(20px);
+    opacity: 0;
+    animation: in .18s ease-out forwards, out .25s ease-in var(--ttl) forwards;
+  }
+
+  .card-content {
+    padding: 12px 13.22px;
+    font-family: 'Suisse Intl', sans-serif;
+    font-size: 18px;
+    line-height: 24px;
+    text-align: justify;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .key {
+    display:inline-block;
+    background: var(--accent);
+    color: #000000;
+    padding: 12px 8px;
+    border-radius: 0;
+    font-family: 'Suisse Intl', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 24px;
+    text-transform: uppercase;
+    box-shadow: none;
+    transform: translateY(8px);
+    opacity: 0;
+    animation: in .12s ease-out forwards, out .2s ease-in var(--ttl) forwards;
+    position: relative;
+  }
+
+  /* Pixel-perfect corner crosses using SVG */
+  .card::before,
+  .card::after,
+  .card .cross-bl,
+  .card .cross-br,
+  .key::before,
+  .key::after,
+  .key .cross-bl,
+  .key .cross-br {
+    content: '';
+    position: absolute;
+    width: 13.224px;
+    height: 12.864px;
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 14 13" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.304 12.864V7.728H0V5.16H5.304V0H7.944V5.16H13.224V7.728H7.944V12.864H5.304Z" fill="black"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+
+  .card::before,
+  .key::before {
+    top: 0;
+    left: 0;
+  }
+
+  .card::after,
+  .key::after {
+    top: 0;
+    right: 0;
+  }
+
+  .cross-bl {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 13.224px;
+    height: 12.864px;
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 14 13" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.304 12.864V7.728H0V5.16H5.304V0H7.944V5.16H13.224V7.728H7.944V12.864H5.304Z" fill="black"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+
+  .cross-br {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 13.224px;
+    height: 12.864px;
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 14 13" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.304 12.864V7.728H0V5.16H5.304V0H7.944V5.16H13.224V7.728H7.944V12.864H5.304Z" fill="black"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+
+  @keyframes in { to { transform: translateY(0); opacity:1 } }
+  @keyframes out { to { transform: translateY(-8px); opacity:0 } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="notes" class="stack"></div>
+  <div id="keys"  class="keys"></div>
+</div>
+<script>
+  // read theme via URL ?accent=%23ff3b00&text=%23111
+  const params = new URLSearchParams(location.search);
+  if (params.get('accent')) document.documentElement.style.setProperty('--accent', params.get('accent'));
+  if (params.get('text'))   document.documentElement.style.setProperty('--text', params.get('text'));
+
+  const NOTES_TTL = 4000;  // fallback if daemon doesn’t send ttl
+  const KEYS_TTL  = 1200;
+
+  const notesEl = document.getElementById('notes');
+  const keysEl  = document.getElementById('keys');
+
+  function pushNote(text, ttl=NOTES_TTL){
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.setProperty('--ttl', `${ttl}ms`);
+
+    // Create content wrapper
+    const content = document.createElement('div');
+    content.className = 'card-content';
+    content.textContent = text;
+    el.appendChild(content);
+
+    // Add bottom corner crosses
+    const crossBL = document.createElement('div');
+    crossBL.className = 'cross-bl';
+    el.appendChild(crossBL);
+
+    const crossBR = document.createElement('div');
+    crossBR.className = 'cross-br';
+    el.appendChild(crossBR);
+
+    notesEl.prepend(el);
+    trim(notesEl, 3);
+    setTimeout(()=>el.remove(), ttl+400);
+  }
+  function showKeys(text, ttl=KEYS_TTL){
+    const el = document.createElement('div');
+    el.className = 'key';
+    el.style.setProperty('--ttl', `${ttl}ms`);
+    // Force uppercase for shortcuts
+    el.textContent = text.toUpperCase();
+
+    // Add bottom corner crosses
+    const crossBL = document.createElement('div');
+    crossBL.className = 'cross-bl';
+    el.appendChild(crossBL);
+
+    const crossBR = document.createElement('div');
+    crossBR.className = 'cross-br';
+    el.appendChild(crossBR);
+
+    keysEl.innerHTML = ''; // replace last
+    keysEl.appendChild(el);
+    setTimeout(()=>el.remove(), ttl+300);
+  }
+  function trim(container, max){ while(container.children.length>max) container.lastChild.remove(); }
+
+  function connect(){
+    const ws = new WebSocket("ws://127.0.0.1:8765");
+    ws.onmessage = (e)=>{
+      const msg = JSON.parse(e.data);
+      if (msg.type==="keystroke") showKeys(msg.text);
+      if (msg.type==="note")      pushNote(msg.text);
+    };
+    ws.onclose = ()=> setTimeout(connect, 1000);
+  }
+  connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# theme
+theme:
+  accent: "#ff3b00"     # box color
+  text: "#111111"
+  bg_alpha: 0           # keep overlay transparent for OBS
+
+# display behavior
+ui:
+  keystroke_duration_ms: 1200
+  note_duration_ms: 4000
+  stack_limit: 3
+
+# keystroke display rules
+display:
+  combo_only: true      # only show key combos (CTRL+X), not single keys
+  show_modifiers_alone: false  # don't show lone SHIFT, CTRL, ALT presses
+
+  # Special keys to always show even without modifiers
+  whitelist_keys:
+    - "["
+    - "]"
+    - "-"
+    - "="
+    - "+"
+    - "\\"
+    - "/"
+    - "`"
+    - "tab"
+    - "enter"
+    - "delete"
+
+  # Key combos to never display (gets too noisy)
+  exclude_combos:
+    - "alt+tab"     # copy - too frequent
+    # Add more as needed
+
+# which hotkeys push which notes
+notes:
+  "ctrl+1": "Check out all the workflows in the 'Example Directory' in cubic Github."
+  "ctrl+2": "Usually it's a good idea to lower the weight to at least 0.8."
+  "ctrl+3": "The model tends to burn the images a little. If needed lower the CFG scale."
+  "ctrl+4": "The IPAdapter generally requires a few more steps than other nodes, if the result is underwhelming, try to add 10+ steps."
