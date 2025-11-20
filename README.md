@@ -2,15 +2,31 @@
 
 Real-time keyboard shortcut and teaching note overlay system for OBS Studio. Displays keystrokes and custom annotations during screen recordings and live streams with pixel-perfect design integration.
 
+## 🎉 Version 2.0 - Core Logic Refinement
+
+**New in v2.0:**
+- ✅ **Debouncing System**: Prevents key-repeat spam (100ms threshold)
+- ✅ **Enhanced Note System**: Support for note types (tip, warning, info, success) and custom positions
+- ✅ **Better Error Handling**: Robust config validation and WebSocket resilience
+- ✅ **Backward Compatible**: Existing configs work without changes
+- ✅ **Figma-Ready**: Infrastructure for pixel-perfect design implementation
+
+[See CHANGELOG.md for detailed changes](./CHANGELOG.md)
+
 ## Features
 
 - Real-time keyboard capture with smart filtering
+- **NEW**: Debouncing prevents held-key spam
 - Customizable teaching notes triggered by hotkey combinations
+- **NEW**: Note types and positions (ready for Figma implementation)
 - Combo-only display mode (CTRL+X, SHIFT+R) with whitelist exceptions
 - Multi-language keyboard support with English-only display
 - Animated overlay with brand-consistent design system
-- WebSocket-based architecture for reliable OBS browser source integration
+- WebSocket-based architecture with automatic reconnection
+- **NEW**: Enhanced error logging and connection tracking
 - Font integration with Suisse Intl typography
+- System tray integration with pause/resume controls
+- Auto-start with Windows via Task Scheduler
 
 ## Requirements
 
@@ -24,13 +40,19 @@ Real-time keyboard shortcut and teaching note overlay system for OBS Studio. Dis
 ### 1. Install Python Dependencies
 
 ```bash
-pip install websockets keyboard pyyaml
+pip install -r requirements.txt
+```
+
+Or manually:
+```bash
+pip install websockets keyboard pyyaml pystray pillow
 ```
 
 ### 2. Configure Lessons
 
-Edit `lessons.yml` to define your hotkeys and teaching notes:
+Edit `lessons.yml` to define your hotkeys and teaching notes.
 
+**Simple format (recommended for now):**
 ```yaml
 notes:
   "ctrl+1": "Open timeline and check markers"
@@ -52,11 +74,35 @@ display:
 theme:
   accent: "#ee2600"
   text: "#000000"
+
+ui:
+  keystroke_duration_ms: 1200
+  note_duration_ms: 4000
 ```
+
+**Advanced format (for Figma integration):**
+```yaml
+notes:
+  - trigger: "ctrl+1"
+    type: "tip"              # info, tip, warning, success
+    position: "stack"        # Position identifier
+    duration_ms: 5000        # Custom duration
+    text: "Open timeline and check markers"
+
+  - trigger: "ctrl+2"
+    type: "warning"
+    position: "center"
+    duration_ms: 6000
+    text: "Check layer settings before duplicating"
+```
+
+See `lessons.yml` for detailed examples of both formats.
 
 ### 3. Start the Daemon
 
 **Important:** Must run as Administrator for keyboard hooks to function.
+
+#### Manual Start (Testing)
 
 ```bash
 # Right-click run_daemon.bat and select "Run as administrator"
@@ -66,14 +112,41 @@ python hotkey_daemon.py
 
 Expected output:
 ```
-OBS Hotkey Daemon Starting...
-Loaded 4 hotkey notes from lessons.yml
-Combo only: True
-Whitelisted keys: 3
-Excluded combos: 2
-Press key combinations to test...
-WebSocket server running on 127.0.0.1:8765
+🎬 OBS Hotkey Daemon v2.0 Starting...
+
+📋 Loaded 4 hotkey notes from lessons.yml
+⚙️  Debouncing: 100ms (prevents key-repeat spam)
+⚙️  Combo only: True
+⚙️  Whitelisted keys: 3
+⚙️  Excluded combos: 2
+
+⌨️  Monitoring keyboard...
+⚠️  Make sure to run as Administrator on Windows!
+🔔 System tray icon added - right-click to control
+
+✓ WebSocket server running on 127.0.0.1:8765
 ```
+
+The daemon will now appear in your system tray with a keyboard icon. Right-click the icon to:
+- **Pause/Resume** keyboard capture
+- **Quit** the daemon
+
+#### Auto-Start with Windows (Recommended)
+
+To have the daemon start automatically when Windows boots:
+
+1. Right-click `setup_autostart.bat` and select **"Run as administrator"**
+2. The script creates a Task Scheduler entry that runs at login with admin privileges
+3. The daemon will run silently in the background with only a system tray icon
+4. **Test**: Log out and back in - system tray icon should appear automatically
+
+**Troubleshooting auto-start**: Run `diagnose_autostart.bat` as administrator
+
+To remove auto-start:
+- Right-click `remove_autostart.bat` and run as administrator
+- Or open Task Scheduler and delete "OBS Hotkey Daemon" task
+
+**Detailed guide**: See [AUTO-START-GUIDE.md](./AUTO-START-GUIDE.md) for complete troubleshooting
 
 ### 4. Configure OBS Browser Source
 
@@ -134,20 +207,32 @@ To modify typography, update the font-family CSS property or replace font files 
 
 WebSocket messages follow JSON structure:
 
+**Keystroke message (v2.0):**
 ```json
 {
   "type": "keystroke",
   "text": "CTRL + R",
+  "duration_ms": 1200,
   "ts": 1698234567.89
 }
 ```
 
+**Note message (v2.0 - enhanced):**
 ```json
 {
   "type": "note",
   "text": "Render preview at half resolution",
+  "note_type": "tip",
+  "position": "stack",
+  "duration_ms": 4000,
   "ts": 1698234567.89
 }
+```
+
+**Connection logging:**
+```
+✓ Overlay connected (1 total)
+⚠️  Overlay disconnected (0 remaining)
 ```
 
 ### Multi-Language Keyboard Support
@@ -166,7 +251,10 @@ obs-ys-notifications/
 ├── hotkey_daemon.py            # Keyboard capture daemon
 ├── overlay.html                # OBS browser overlay
 ├── lessons.yml                 # Configuration file
-├── run_daemon.bat              # Admin launcher script
+├── run_daemon.bat              # Admin launcher script (console mode)
+├── run_daemon_silent.vbs       # Silent launcher (background mode)
+├── setup_autostart.bat         # Configure auto-start with Windows
+├── remove_autostart.bat        # Remove auto-start configuration
 ├── requirements.txt            # Python dependencies
 ├── test_config.py              # Configuration validator
 └── README.md                   # Documentation
@@ -190,7 +278,8 @@ python -m py_compile hotkey_daemon.py
 ## Troubleshooting
 
 **Keystrokes not displaying:**
-- Verify daemon running with Administrator privileges
+- Verify daemon running with Administrator privileges (check system tray icon)
+- Right-click system tray icon and ensure daemon is not paused
 - Confirm OBS Browser Source is active and visible
 - Check WebSocket connection status in daemon console
 - Ensure firewall not blocking localhost:8765

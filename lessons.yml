@@ -1,14 +1,17 @@
-# theme
+# OBS Keystroke Overlay Configuration v2.0
+# Supports both old and new note formats for backward compatibility
+
+# Theme configuration
 theme:
   accent: "#ff3b00"     # box color
   text: "#111111"
   bg_alpha: 0           # keep overlay transparent for OBS
 
-# display behavior
+# UI timing and behavior
 ui:
-  keystroke_duration_ms: 1200
-  note_duration_ms: 4000
-  stack_limit: 3
+  keystroke_duration_ms: 1200  # How long keystrokes stay visible
+  note_duration_ms: 4000       # Default duration for notes (can be overridden per note)
+  stack_limit: 3               # Maximum number of stacked notes
 
 # keystroke display rules
 display:
@@ -34,9 +37,30 @@ display:
     - "alt+tab"     # copy - too frequent
     # Add more as needed
 
-# which hotkeys push which notes
+# Hotkey-triggered notes
+# OLD FORMAT (still supported):
 notes:
   "ctrl+1": "Check out all the workflows in the 'Example Directory' in cubic Github."
   "ctrl+2": "Usually it's a good idea to lower the weight to at least 0.8."
   "ctrl+3": "The model tends to burn the images a little. If needed lower the CFG scale."
   "ctrl+4": "The IPAdapter generally requires a few more steps than other nodes, if the result is underwhelming, try to add 10+ steps."
+
+# NEW FORMAT (for future Figma integration - not active yet):
+# Uncomment and use this format when ready to specify note types and positions
+# notes:
+#   - trigger: "ctrl+1"
+#     type: "tip"          # Options: info, tip, warning, success
+#     position: "stack"    # Position identifier (for Figma positioning)
+#     duration_ms: 5000    # Override default duration
+#     text: "Check out all the workflows in the 'Example Directory' in cubic Github."
+#
+#   - trigger: "ctrl+2"
+#     type: "info"
+#     position: "stack"
+#     text: "Usually it's a good idea to lower the weight to at least 0.8."
+#
+#   - trigger: "ctrl+3"
+#     type: "warning"
+#     position: "center"   # Different position for warnings
+#     duration_ms: 6000
+#     text: "The model tends to burn the images a little. If needed lower the CFG scale."

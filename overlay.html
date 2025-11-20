@@ -42,6 +42,12 @@
     animation: in .18s ease-out forwards, out .25s ease-in var(--ttl) forwards;
   }
 
+  /* Note type variants (ready for Figma customization) */
+  .card-info { /* default - uses var(--accent) */ }
+  .card-tip { /* future: could have different color/icon */ }
+  .card-warning { /* future: could have different color/icon */ }
+  .card-success { /* future: could have different color/icon */ }
+
   .card-content {
     padding: 12px 13.22px;
     font-family: 'Suisse Intl', sans-serif;
@@ -138,15 +144,16 @@
   if (params.get('accent')) document.documentElement.style.setProperty('--accent', params.get('accent'));
   if (params.get('text'))   document.documentElement.style.setProperty('--text', params.get('text'));
 
-  const NOTES_TTL = 4000;  // fallback if daemon doesn’t send ttl
+  const NOTES_TTL = 4000;  // fallback if daemon doesn't send ttl
   const KEYS_TTL  = 1200;
 
   const notesEl = document.getElementById('notes');
   const keysEl  = document.getElementById('keys');
 
-  function pushNote(text, ttl=NOTES_TTL){
+  function pushNote(text, ttl=NOTES_TTL, noteType='info', position='stack'){
     const el = document.createElement('div');
-    el.className = 'card';
+    el.className = `card card-${noteType}`;  // Add note type class for future styling
+    el.setAttribute('data-position', position);  // Store position for future positioning
     el.style.setProperty('--ttl', `${ttl}ms`);
 
     // Create content wrapper
@@ -168,6 +175,7 @@
     trim(notesEl, 3);
     setTimeout(()=>el.remove(), ttl+400);
   }
+
   function showKeys(text, ttl=KEYS_TTL){
     const el = document.createElement('div');
     el.className = 'key';
@@ -188,16 +196,30 @@
     keysEl.appendChild(el);
     setTimeout(()=>el.remove(), ttl+300);
   }
+
   function trim(container, max){ while(container.children.length>max) container.lastChild.remove(); }
 
   function connect(){
     const ws = new WebSocket("ws://127.0.0.1:8765");
     ws.onmessage = (e)=>{
       const msg = JSON.parse(e.data);
-      if (msg.type==="keystroke") showKeys(msg.text);
-      if (msg.type==="note")      pushNote(msg.text);
+
+      // Handle keystroke display
+      if (msg.type === "keystroke") {
+        const duration = msg.duration_ms || KEYS_TTL;
+        showKeys(msg.text, duration);
+      }
+
+      // Handle note display (with new metadata)
+      if (msg.type === "note") {
+        const duration = msg.duration_ms || NOTES_TTL;
+        const noteType = msg.note_type || 'info';
+        const position = msg.position || 'stack';
+        pushNote(msg.text, duration, noteType, position);
+      }
     };
     ws.onclose = ()=> setTimeout(connect, 1000);
+    ws.onerror = (err)=> console.error('WebSocket error:', err);
   }
   connect();
 </script>
